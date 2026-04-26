@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CLI 101 - 커맨드라인 입문 가이드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Pretendard+Variable&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+<style>
+  :root {
+    --bg: #faf8f4;
+    --bg-toc: #f0ede6;
+    --bg-toc-hover: #e8e4dc;
+    --bg-toc-active: #e2ddd4;
+    --text: #2d2a24;
+    --text-secondary: #7a746b;
+    --text-toc: #5c574f;
+    --accent: #5a7247;
+    --accent-hover: #4a6139;
+    --accent-light: #eaf0e6;
+    --border: #ddd9d0;
+    --border-light: #eae6de;
+    --code-bg: #eeebe4;
+    --code-text: #8b5e3c;
+    --terminal-bg: #1a1b26;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Header ── */
+  #header {
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+  #header h1 {
+    font-family: 'Gowun Batang', serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.02em;
+  }
+  #header .subtitle {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  #header .source-link {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  #header .source-link:hover { color: var(--accent); }
+
+  /* ── Main 3-column layout ── */
+  #main {
+    display: grid;
+    grid-template-columns: 25% 37% 38%;
+    flex: 1;
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  /* ── TOC (Column 1) ── */
+  #toc {
+    background: var(--bg-toc);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 16px 0;
+  }
+  #toc::-webkit-scrollbar { width: 5px; }
+  #toc::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  #toc::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
+
+  .toc-header {
+    padding: 0 20px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .toc-group { margin-bottom: 8px; }
+  .toc-group-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    padding: 12px 20px 4px;
+    letter-spacing: 0.02em;
+  }
+  .toc-item {
+    padding: 6px 20px 6px 20px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-toc);
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    transition: background 0.12s ease;
+    line-height: 1.4;
+  }
+  .toc-item:hover { background: var(--bg-toc-hover); }
+  .toc-item.active {
+    background: var(--bg-toc-active);
+    color: var(--text);
+    font-weight: 500;
+  }
+  .toc-item .toc-num {
+    font-size: 11px;
+    color: var(--text-secondary);
+    width: 20px;
+    text-align: right;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .toc-item.active .toc-num { color: var(--accent); font-weight: 600; }
+
+  /* ── Content (Column 2) ── */
+  #content {
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 32px 28px;
+  }
+  #content::-webkit-scrollbar { width: 5px; }
+  #content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  #lesson-step {
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 4px;
+    letter-spacing: 0.02em;
+  }
+  #lesson-title {
+    font-family: 'Gowun Batang', serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 20px;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+  }
+  #lesson-desc {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.75;
+  }
+  #lesson-desc b, #lesson-desc strong {
+    font-weight: 600;
+    color: var(--text);
+  }
+  #lesson-desc code {
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 12.5px;
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+    font-weight: 500;
+  }
+  #lesson-desc kbd {
+    display: inline-block;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 11.5px;
+    font-family: 'SF Mono', 'Fira Code', Menlo, monospace;
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  /* Try-command buttons */
+  #lesson-desc .try-cmd {
+    display: inline-flex;
+    align-items: center;
+    margin: 3px 4px 3px 0;
+    background: var(--accent-light);
+    border: 1px solid #c8d8c0;
+    color: var(--accent);
+    padding: 4px 12px;
+    border-radius: 5px;
+    font-size: 12.5px;
+    font-family: 'SF Mono', 'Fira Code', Menlo, monospace;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.12s ease;
+    text-decoration: none;
+  }
+  #lesson-desc .try-cmd:hover {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  /* Welcome state */
+  .welcome-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100%;
+    padding: 0 8px;
+  }
+  .welcome-content p {
+    margin-bottom: 16px;
+    color: var(--text-secondary);
+    line-height: 1.7;
+  }
+
+  /* ── Terminal (Column 3) ── */
+  #terminal-area {
+    background: var(--terminal-bg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #terminal-container {
+    flex: 1;
+    padding: 4px 4px 0;
+    overflow: hidden;
+  }
+  .xterm { height: 100%; }
+
+  #help-bar {
+    background: #15161f;
+    padding: 6px 12px;
+    font-size: 10.5px;
+    color: #565a6e;
+    flex-shrink: 0;
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  #help-bar kbd {
+    background: #24263a;
+    border: 1px solid #32344a;
+    padding: 0 4px;
+    border-radius: 2px;
+    color: #8b8fa8;
+    font-size: 10px;
+    font-family: inherit;
+  }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h1>CLI 101</h1>
+  <span class="subtitle">커맨드라인 입문 가이드</span>
+  <a class="source-link" href="https://www.44bits.io/ko/post/linux-and-mac-command-line-survival-guide-for-beginner" target="_blank" rel="noopener">
+    원문: 44bits.io
+  </a>
+</div>
+
+<div id="main">
+  <nav id="toc">
+    <div class="toc-header">목차</div>
+  </nav>
+
+  <article id="content">
+    <div class="welcome-content">
+      <div id="lesson-step"></div>
+      <div id="lesson-title" style="font-size:26px">커맨드라인을 배워봅시다</div>
+      <div id="lesson-desc">
+        <p>왼쪽 목차에서 학습할 주제를 선택하세요.</p>
+        <p>오른쪽 터미널에서 직접 명령어를 입력하고 실행할 수 있습니다.
+        실제 시스템에 영향을 주지 않는 가상 환경이니 자유롭게 실험해보세요.</p>
+        <p>터미널에 <code>help</code>를 입력하면 사용 가능한 명령어 목록을 볼 수 있습니다.</p>
+      </div>
+    </div>
+  </article>
+
+  <section id="terminal-area">
+    <div id="terminal-container"></div>
+    <div id="help-bar">
+      <span><kbd>Tab</kbd> 자동완성</span>
+      <span><kbd>Ctrl+C</kbd> 중단</span>
+      <span><kbd>Ctrl+Z</kbd> 일시정지</span>
+      <span><kbd>Ctrl+R</kbd> 검색</span>
+      <span><kbd>Ctrl+L</kbd> 지우기</span>
+      <span><kbd>↑↓</kbd> 히스토리</span>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.js"></script>
+<script>
+// ============================================================
+// Virtual Filesystem
+// ============================================================
+class VFS {
+  constructor() {
+    this.tree = {
+      '/': { type: 'dir', children: {
+        'home': { type: 'dir', children: {
+          'user': { type: 'dir', children: {
+            '.bashrc': { type: 'file', content: '# ~/.bashrc\nexport PATH=$HOME/bin:$PATH\nexport EDITOR=nano\nalias ll="ls -la"\nalias gs="git status"\n\n# Load completions\nif [ -f /etc/bash_completion ]; then\n  . /etc/bash_completion\nfi\n' },
+            '.profile': { type: 'file', content: '# ~/.profile\nexport LANG=ko_KR.UTF-8\n' },
+            '.vimrc': { type: 'file', content: '" .vimrc\nset number\nset tabstop=4\n' },
+            'documents': { type: 'dir', children: {
+              'readme.txt': { type: 'file', content: '커맨드라인 학습에 오신 것을 환영합니다!\n이 환경에서 다양한 명령어를 실험해보세요.\n' },
+              'notes.txt': { type: 'file', content: '오늘 할 일:\n- 리눅스 명령어 공부\n- 프로젝트 정리\n- 커피 마시기\n' },
+            }},
+            'projects': { type: 'dir', children: {
+              'hello.py': { type: 'file', content: '#!/usr/bin/env python3\nprint("Hello, World!")\n' },
+              'app.js': { type: 'file', content: 'const http = require("http");\nconst server = http.createServer((req, res) => {\n  res.end("Hello!");\n});\nserver.listen(3000);\n' },
+              'Makefile': { type: 'file', content: 'all: build\n\nbuild:\n\tgcc -o main main.c\n\nclean:\n\trm -f main\n' },
+            }},
+            'fruits.txt': { type: 'file', content: 'banana\napple\ncherry\ndate\nelderberry\nfig\ngrape\n' },
+            'colors.txt': { type: 'file', content: 'red\nblue\ngreen\nyellow\npurple\norange\n' },
+            'hello.txt': { type: 'file', content: 'Hello, World!\n' },
+            'numbers.txt': { type: 'file', content: '1\n5\n3\n2\n8\n4\n7\n6\n9\n10\n' },
+          }}
+        }},
+        'tmp': { type: 'dir', children: {} },
+        'usr': { type: 'dir', children: {
+          'bin': { type: 'dir', children: {
+            'cat': { type: 'file', content: '' }, 'ls': { type: 'file', content: '' },
+            'grep': { type: 'file', content: '' }, 'sort': { type: 'file', content: '' },
+            'env': { type: 'file', content: '' },
+          }},
+          'local': { type: 'dir', children: { 'bin': { type: 'dir', children: {} } } }
+        }},
+        'bin': { type: 'dir', children: {
+          'bash': { type: 'file', content: '' }, 'sh': { type: 'file', content: '' },
+          'cat': { type: 'file', content: '' }, 'ls': { type: 'file', content: '' },
+          'cp': { type: 'file', content: '' }, 'mv': { type: 'file', content: '' },
+          'rm': { type: 'file', content: '' }, 'mkdir': { type: 'file', content: '' },
+        }},
+        'etc': { type: 'dir', children: {
+          'hosts': { type: 'file', content: '127.0.0.1 localhost\n::1       localhost\n' },
+          'passwd': { type: 'file', content: 'root:x:0:0:root:/root:/bin/bash\nuser:x:1000:1000:user:/home/user:/bin/bash\n' },
+        }},
+        'dev': { type: 'dir', children: { 'null': { type: 'file', content: '' } } },
+        'var': { type: 'dir', children: {
+          'log': { type: 'dir', children: {
+            'syslog': { type: 'file', content: 'Apr  7 10:01:23 server kernel: Boot complete\nApr  7 10:02:45 server sshd: Accepted login\nApr  7 10:05:11 server cron: Running daily tasks\nApr  7 10:10:00 server nginx: GET / 200\nApr  7 10:10:01 server nginx: GET /api 200\nApr  7 10:15:33 server nginx: GET /favicon.ico 404\n' },
+          }}
+        }}
+      }}
+    };
+  }
+
+  _parsePath(path, cwd) {
+    if (!path.startsWith('/')) path = cwd + (cwd.endsWith('/') ? '' : '/') + path;
+    const parts = path.split('/').filter(Boolean);
+    const resolved = [];
+    for (const p of parts) {
+      if (p === '.') continue;
+      else if (p === '..') resolved.pop();
+      else resolved.push(p);
+    }
+    return '/' + resolved.join('/');
+  }
+
+  _getNode(path) {
+    if (path === '/') return this.tree['/'];
+    const parts = path.split('/').filter(Boolean);
+    let node = this.tree['/'];
+    for (const p of parts) {
+      if (!node || node.type !== 'dir' || !node.children[p]) return null;
+      node = node.children[p];
+    }
+    return node;
+  }
+
+  resolve(p, cwd) { return this._parsePath(p, cwd); }
+  exists(p, cwd) { return this._getNode(this._parsePath(p, cwd)) !== null; }
+  isDir(p, cwd) { const n = this._getNode(this._parsePath(p, cwd)); return n && n.type === 'dir'; }
+  isFile(p, cwd) { const n = this._getNode(this._parsePath(p, cwd)); return n && n.type === 'file'; }
+
+  readFile(p, cwd) {
+    const n = this._getNode(this._parsePath(p, cwd));
+    return (n && n.type === 'file') ? n.content : null;
+  }
+
+  writeFile(p, cwd, content, append = false) {
+    const resolved = this._parsePath(p, cwd);
+    const parts = resolved.split('/').filter(Boolean);
+    const name = parts.pop();
+    const dir = this._getNode('/' + parts.join('/'));
+    if (!dir || dir.type !== 'dir') return false;
+    if (dir.children[name] && dir.children[name].type === 'dir') return false;
+    if (append && dir.children[name]) dir.children[name].content += content;
+    else dir.children[name] = { type: 'file', content };
+    return true;
+  }
+
+  listDir(p, cwd) {
+    const n = this._getNode(this._parsePath(p, cwd));
+    if (!n || n.type !== 'dir') return null;
+    return Object.keys(n.children).map(name => ({ name, type: n.children[name].type }));
+  }
+
+  mkdir(p, cwd, recursive = false) {
+    const resolved = this._parsePath(p, cwd);
+    const parts = resolved.split('/').filter(Boolean);
+    let node = this.tree['/'];
+    for (let i = 0; i < parts.length; i++) {
+      if (!node.children[parts[i]]) {
+        if (recursive || i === parts.length - 1) node.children[parts[i]] = { type: 'dir', children: {} };
+        else return false;
+      } else if (node.children[parts[i]].type !== 'dir') return false;
+      node = node.children[parts[i]];
+    }
+    return true;
+  }
+
+  rm(p, cwd, recursive = false) {
+    const resolved = this._parsePath(p, cwd);
+    const parts = resolved.split('/').filter(Boolean);
+    const name = parts.pop();
+    const dir = this._getNode('/' + parts.join('/'));
+    if (!dir || !dir.children[name]) return false;
+    if (dir.children[name].type === 'dir' && !recursive) return false;
+    delete dir.children[name];
+    return true;
+  }
+
+  cp(src, dest, cwd) {
+    const srcNode = this._getNode(this._parsePath(src, cwd));
+    if (!srcNode || srcNode.type !== 'file') return false;
+    let destResolved = this._parsePath(dest, cwd);
+    const destNode = this._getNode(destResolved);
+    if (destNode && destNode.type === 'dir') {
+      destResolved += '/' + this._parsePath(src, cwd).split('/').pop();
+    }
+    return this.writeFile(destResolved, '/', srcNode.content);
+  }
+
+  mv(src, dest, cwd) {
+    const srcResolved = this._parsePath(src, cwd);
+    const srcNode = this._getNode(srcResolved);
+    if (!srcNode) return false;
+    let destResolved = this._parsePath(dest, cwd);
+    const destNode = this._getNode(destResolved);
+    if (destNode && destNode.type === 'dir') destResolved += '/' + srcResolved.split('/').pop();
+    const dp = destResolved.split('/').filter(Boolean);
+    const dn = dp.pop();
+    const dd = this._getNode('/' + dp.join('/'));
+    if (!dd || dd.type !== 'dir') return false;
+    dd.children[dn] = JSON.parse(JSON.stringify(srcNode));
+    const sp = srcResolved.split('/').filter(Boolean);
+    const sn = sp.pop();
+    const sd = this._getNode('/' + sp.join('/'));
+    delete sd.children[sn];
+    return true;
+  }
+
+  getCompletions(partial, cwd) {
+    if (partial.includes('/')) {
+      const li = partial.lastIndexOf('/');
+      const dirPart = partial.substring(0, li) || '/';
+      const prefix = partial.substring(li + 1);
+      const node = this._getNode(this._parsePath(dirPart, cwd));
+      if (!node || node.type !== 'dir') return [];
+      return Object.keys(node.children).filter(n => n.startsWith(prefix))
+        .map(n => dirPart + (dirPart.endsWith('/') ? '' : '/') + n + (node.children[n].type === 'dir' ? '/' : ''));
+    }
+    const node = this._getNode(cwd);
+    if (!node || node.type !== 'dir') return [];
+    return Object.keys(node.children).filter(n => n.startsWith(partial))
+      .map(n => n + (node.children[n].type === 'dir' ? '/' : ''));
+  }
+}
+
+// ============================================================
+// Shell
+// ============================================================
+class Shell {
+  constructor(vfs, writeFn) {
+    this.vfs = vfs;
+    this.write = writeFn;
+    this.cwd = '/home/user';
+    this.env = {
+      HOME: '/home/user', USER: 'user', SHELL: '/bin/bash',
+      PATH: '/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin',
+      TERM: 'xterm-256color', LANG: 'ko_KR.UTF-8', EDITOR: 'nano',
+      PWD: '/home/user', HOSTNAME: 'cli-101', PS1: '\\u@\\h:\\w$ ',
+    };
+    this.localVars = {};
+    this.history = [];
+    this.jobs = [];
+    this.lastExitCode = 0;
+    this.username = 'user';
+    this.hostname = 'cli-101';
+    // Editor mode: null | { type: 'vim'|'nano'|'emacs', ... }
+    this.editorMode = null;
+    // Running process (sleep etc): null | { type: 'sleep', timer, ... }
+    this.runningProcess = null;
+  }
+
+  getPrompt() {
+    let d = this.cwd;
+    if (d === this.env.HOME) d = '~';
+    else if (d.startsWith(this.env.HOME + '/')) d = '~' + d.slice(this.env.HOME.length);
+    return `\x1b[1;32m${this.username}@${this.hostname}\x1b[0m:\x1b[1;34m${d}\x1b[0m$ `;
+  }
+
+  expandVars(str) {
+    str = str.replace(/\$\(\(([^)]+)\)\)/g, (_, expr) => {
+      try {
+        expr = expr.replace(/(\d+)\s*\*\*\s*(\d+)/g, 'Math.pow($1,$2)');
+        if (/^[\d\s+\-*/%().Math,pow<>!&|^~]+$/.test(expr)) return String(eval(expr));
+      } catch(e) {}
+      return '0';
+    });
+    str = str.replace(/\$\(([^)]+)\)/g, (_, cmd) => {
+      const cap = [];
+      const old = this.write;
+      this.write = s => cap.push(s);
+      this.execute(cmd, true);
+      this.write = old;
+      return cap.join('').replace(/\r\n/g, '\n').replace(/\n$/, '');
+    });
+    str = str.replace(/\$\{(\w+):-([^}]*)\}/g, (_, v, d) => this.env[v] || this.localVars[v] || d);
+    str = str.replace(/\$\{(\w+)\}/g, (_, v) => this.env[v] || this.localVars[v] || '');
+    str = str.replace(/\$\?/g, String(this.lastExitCode));
+    str = str.replace(/\$(\w+)/g, (_, v) => this.env[v] || this.localVars[v] || '');
+    if (str === '~' || str.startsWith('~/')) str = this.env.HOME + str.slice(1);
+    return str;
+  }
+
+  parseArgs(input) {
+    const args = [];
+    let cur = '', inS = false, inD = false, esc = false;
+    for (let i = 0; i < input.length; i++) {
+      const c = input[i];
+      if (esc) { cur += c; esc = false; continue; }
+      if (c === '\\' && !inS) { esc = true; continue; }
+      if (c === "'" && !inD) { inS = !inS; continue; }
+      if (c === '"' && !inS) { inD = !inD; continue; }
+      if (c === ' ' && !inS && !inD) { if (cur) { args.push(cur); cur = ''; } continue; }
+      cur += c;
+    }
+    if (cur) args.push(cur);
+    return args;
+  }
+
+  execute(input, subshell = false) {
+    input = input.trim().replace(/\\\n/g, '');
+    if (!input) return;
+    if (!subshell) this.history.push(input);
+
+    // Pipes
+    if (input.includes('|') && !input.match(/['"][^'"]*\|[^'"]*['"]/)) {
+      return this.executePipeline(input);
+    }
+
+    // Redirections
+    let rOut = null, rErr = null, appendOut = false, rIn = null;
+    input = input.replace(/\s+2>&1\s*$/, () => { rErr = 'stdout'; return ''; });
+    input = input.replace(/\s+2>\s*(\S+)\s*/, (_, f) => { rErr = this.expandVars(f); return ' '; });
+    input = input.replace(/\s*>>\s*(\S+)\s*/, (_, f) => { rOut = this.expandVars(f); appendOut = true; return ' '; });
+    input = input.replace(/\s*>\s*(\S+)\s*/, (_, f) => { rOut = this.expandVars(f); return ' '; });
+    input = input.replace(/\s*<\s*(\S+)\s*/, (_, f) => { rIn = this.expandVars(f); return ' '; });
+    input = input.trim();
+
+    const devNull = rOut === '/dev/null';
+    const outBuf = [];
+    const origWrite = this.write;
+    if (rOut || devNull) this.write = s => outBuf.push(s);
+
+    const args = this.parseArgs(input).map(a => this.expandVars(a));
+    if (!args.length) { this.write = origWrite; return; }
+
+    const cmd = args[0], cmdArgs = args.slice(1);
+
+    // Variable assignment
+    if (/^\w+=/.test(cmd) && !cmd.startsWith('=')) {
+      const eq = cmd.indexOf('=');
+      this.localVars[cmd.substring(0, eq)] = cmd.substring(eq + 1);
+      this.lastExitCode = 0;
+      this.write = origWrite;
+      return;
+    }
+
+    try { this.runCommand(cmd, cmdArgs, rIn); }
+    catch(e) { this.writeLn(`${cmd}: ${e.message}`); this.lastExitCode = 1; }
+
+    if (rOut && !devNull) {
+      this.vfs.writeFile(rOut, this.cwd, outBuf.join('').replace(/\r\n/g, '\n'), appendOut);
+    }
+    this.write = origWrite;
+  }
+
+  executePipeline(input) {
+    const cmds = input.split('|').map(s => s.trim());
+    let pipe = '';
+    for (const c of cmds) {
+      const cap = [];
+      const old = this.write;
+      this.write = s => cap.push(s);
+      this._pipeInput = pipe;
+      this.execute(c, true);
+      this._pipeInput = null;
+      this.write = old;
+      pipe = cap.join('').replace(/\r\n/g, '\n');
+    }
+    if (pipe) this.write(pipe.replace(/\n/g, '\r\n'));
+  }
+
+  writeLn(s) { this.write(s + '\r\n'); }
+  colorize(t, c) { return `\x1b[${c}m${t}\x1b[0m`; }
+
+  runCommand(cmd, args, rIn) {
+    const cmds = {
+      pwd: () => { this.writeLn(this.cwd); this.lastExitCode = 0; },
+      cd: () => this.cmd_cd(args),
+      ls: () => this.cmd_ls(args),
+      mkdir: () => this.cmd_mkdir(args),
+      touch: () => this.cmd_touch(args),
+      cp: () => this.cmd_cp(args),
+      mv: () => this.cmd_mv(args),
+      rm: () => this.cmd_rm(args),
+      echo: () => { this.writeLn(args.join(' ')); this.lastExitCode = 0; },
+      cat: () => this.cmd_cat(args, rIn),
+      head: () => this.cmd_head(args),
+      tail: () => this.cmd_tail(args),
+      grep: () => this.cmd_grep(args),
+      sort: () => this.cmd_sort(args),
+      wc: () => this.cmd_wc(args),
+      man: () => this.cmd_man(args),
+      help: () => this.cmd_help(),
+      history: () => this.cmd_history(args),
+      env: () => this.cmd_env(),
+      printenv: () => this.cmd_printenv(args),
+      export: () => this.cmd_export(args),
+      unset: () => this.cmd_unset(args),
+      which: () => this.cmd_which(args),
+      clear: () => { this.write('\x1b[2J\x1b[H'); this.lastExitCode = 0; },
+      jobs: () => this.cmd_jobs(),
+      sleep: () => this.cmd_sleep(args),
+      kill: () => this.cmd_kill(args),
+      bg: () => this.cmd_bg(),
+      fg: () => this.cmd_fg(),
+      tee: () => this.cmd_tee(args),
+      nano: () => this.cmd_openEditor('nano', args),
+      vim: () => this.cmd_openEditor('vim', args),
+      vi: () => this.cmd_openEditor('vim', args),
+      emacs: () => this.cmd_openEditor('emacs', args),
+      date: () => { this.writeLn(new Date().toString()); this.lastExitCode = 0; },
+      whoami: () => { this.writeLn(this.username); this.lastExitCode = 0; },
+      hostname: () => { this.writeLn(this.hostname); this.lastExitCode = 0; },
+      uname: () => { this.writeLn(args.includes('-a') ? 'Linux cli-101 5.15.0 #1 SMP x86_64 GNU/Linux' : 'Linux'); this.lastExitCode = 0; },
+      true: () => { this.lastExitCode = 0; },
+      false: () => { this.lastExitCode = 1; },
+      exit: () => { this.writeLn('logout'); this.lastExitCode = 0; },
+      type: () => this.cmd_type(args),
+      uniq: () => this.cmd_uniq(args),
+      rev: () => this.cmd_rev(args),
+      tree: () => this.cmd_tree(args),
+    };
+    if (cmds[cmd]) cmds[cmd]();
+    else { this.writeLn(`${cmd}: command not found`); this.lastExitCode = 127; }
+  }
+
+  cmd_cd(args) {
+    let t = args[0] || this.env.HOME;
+    t = t.replace(/^~/, this.env.HOME);
+    const r = this.vfs.resolve(t, this.cwd);
+    if (!this.vfs.exists(r, '/')) { this.writeLn(`cd: ${args[0]}: No such file or directory`); this.lastExitCode = 1; return; }
+    if (!this.vfs.isDir(r, '/')) { this.writeLn(`cd: ${args[0]}: Not a directory`); this.lastExitCode = 1; return; }
+    this.cwd = r; this.env.PWD = r; this.lastExitCode = 0;
+  }
+
+  cmd_ls(args) {
+    let showAll = false, longFmt = false, recursive = false, reverseSort = false;
+    const paths = [];
+    for (const a of args) {
+      if (a.startsWith('-') && a !== '--help') {
+        for (const c of a.slice(1)) {
+          if (c==='a') showAll=true; if (c==='l') longFmt=true;
+          if (c==='R') recursive=true; if (c==='r') reverseSort=true;
+        }
+      } else if (a === '--help') {
+        this.writeLn('Usage: ls [OPTION]... [FILE]...\nOptions: -a -l -R -r -t -S -G');
+        this.lastExitCode = 0; return;
+      } else paths.push(a);
+    }
+    if (!paths.length) paths.push('.');
+    const doList = (path, showPath) => {
+      const resolved = this.vfs.resolve(path, this.cwd);
+      const entries = this.vfs.listDir(resolved, '/');
+      if (entries === null) {
+        if (this.vfs.isFile(resolved, '/')) { this.writeLn(path); return; }
+        this.writeLn(`ls: cannot access '${path}': No such file or directory`);
+        this.lastExitCode = 1; return;
+      }
+      let items = entries.filter(e => showAll || !e.name.startsWith('.'));
+      if (reverseSort) items.reverse();
+      if (showPath) this.writeLn(`${path}:`);
+      if (longFmt) {
+        this.writeLn(`total ${items.length}`);
+        for (const it of items) {
+          const isD = it.type === 'dir';
+          const sz = isD ? '4096' : String((this.vfs.readFile(resolved+'/'+it.name,'/') || '').length).padStart(5);
+          const nm = isD ? this.colorize(it.name, '1;34') : it.name;
+          this.writeLn(`${isD?'d':'-'}rwxr-xr-x  1 user user ${sz} Apr  7 10:00 ${nm}`);
+        }
+      } else {
+        const line = items.map(it => it.type === 'dir' ? this.colorize(it.name, '1;34') : it.name).join('  ');
+        if (line) this.writeLn(line);
+      }
+      if (recursive) items.filter(it => it.type === 'dir').forEach(it => { this.writeLn(''); doList(resolved+'/'+it.name, true); });
+    };
+    paths.forEach((p,i) => { if (i) this.writeLn(''); doList(p, paths.length > 1); });
+    this.lastExitCode = 0;
+  }
+
+  cmd_mkdir(args) {
+    let rec = false; const dirs = [];
+    for (const a of args) { if (a === '-p') rec = true; else dirs.push(a); }
+    for (const d of dirs) {
+      if (!this.vfs.mkdir(d, this.cwd, rec)) { this.writeLn(`mkdir: cannot create directory '${d}': No such file or directory`); this.lastExitCode = 1; return; }
+    }
+    this.lastExitCode = 0;
+  }
+
+  cmd_touch(args) {
+    for (const a of args) if (!this.vfs.exists(a, this.cwd)) this.vfs.writeFile(a, this.cwd, '');
+    this.lastExitCode = 0;
+  }
+
+  cmd_cp(args) {
+    if (args.length < 2) { this.writeLn('cp: missing file operand'); this.lastExitCode = 1; return; }
+    if (!this.vfs.cp(args[args.length-2], args[args.length-1], this.cwd)) {
+      this.writeLn(`cp: cannot copy '${args[0]}'`); this.lastExitCode = 1; return;
+    }
+    this.lastExitCode = 0;
+  }
+
+  cmd_mv(args) {
+    if (args.length < 2) { this.writeLn('mv: missing file operand'); this.lastExitCode = 1; return; }
+    if (!this.vfs.mv(args[0], args[1], this.cwd)) {
+      this.writeLn(`mv: cannot move '${args[0]}'`); this.lastExitCode = 1; return;
+    }
+    this.lastExitCode = 0;
+  }
+
+  cmd_rm(args) {
+    let rec = false, force = false; const files = [];
+    for (const a of args) {
+      if (a.startsWith('-')) { for (const c of a.slice(1)) { if (c==='r'||c==='R') rec=true; if (c==='f') force=true; } }
+      else files.push(a);
+    }
+    for (const f of files) {
+      if (!this.vfs.exists(f, this.cwd)) { if (!force) { this.writeLn(`rm: cannot remove '${f}': No such file or directory`); this.lastExitCode = 1; } return; }
+      if (this.vfs.isDir(f, this.cwd) && !rec) { this.writeLn(`rm: cannot remove '${f}': Is a directory`); this.lastExitCode = 1; return; }
+      this.vfs.rm(f, this.cwd, rec);
+    }
+    this.lastExitCode = 0;
+  }
+
+  cmd_cat(args, rIn) {
+    if (this._pipeInput && !args.length) { this.write(this._pipeInput); this.lastExitCode = 0; return; }
+    const files = rIn ? [rIn] : args;
+    if (!files.length) { this.writeLn('(stdin 대기 중... Ctrl+C로 종료)'); this.lastExitCode = 0; return; }
+    for (const f of files) {
+      const c = this.vfs.readFile(f, this.cwd);
+      if (c === null) { this.writeLn(`cat: ${f}: No such file or directory`); this.lastExitCode = 1; return; }
+      this.write(c.replace(/\n/g, '\r\n'));
+    }
+    this.lastExitCode = 0;
+  }
+
+  cmd_head(args) {
+    let n = 10; const files = [];
+    for (let i = 0; i < args.length; i++) {
+      if (args[i] === '-n' && i+1 < args.length) n = parseInt(args[++i]) || 10;
+      else if (/^-\d+$/.test(args[i])) n = parseInt(args[i].slice(1));
+      else files.push(args[i]);
+    }
+    const data = this._pipeInput || (files.length ? this.vfs.readFile(files[0], this.cwd) : '');
+    if (data === null) { this.writeLn(`head: ${files[0]}: No such file or directory`); this.lastExitCode = 1; return; }
+    this.write(data.split('\n').slice(0, n).join('\n').replace(/\n/g, '\r\n') + '\r\n');
+    this.lastExitCode = 0;
+  }
+
+  cmd_tail(args) {
+    let n = 10; const files = [];
+    for (let i = 0; i < args.length; i++) {
+      if (args[i] === '-n' && i+1 < args.length) n = parseInt(args[++i]) || 10;
+      else if (args[i] !== '-f') files.push(args[i]);
+    }
+    const data = this._pipeInput || (files.length ? this.vfs.readFile(files[0], this.cwd) : '');
+    if (data === null) { this.writeLn(`tail: ${files[0]}: No such file or directory`); this.lastExitCode = 1; return; }
+    const lines = data.split('\n').filter((l,i,a) => i < a.length-1 || l !== '');
+    this.write(lines.slice(-n).join('\n').replace(/\n/g, '\r\n') + '\r\n');
+    this.lastExitCode = 0;
+  }
+
+  cmd_grep(args) {
+    let ci = false, ln = false, inv = false, pat = null; const files = [];
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i];
+      if (a.startsWith('-') && !pat) {
+        if (a === '--help' || a === '-h') { this.writeLn('Usage: grep [OPTIONS] PATTERN [FILE...]\nOptions: -i -n -v'); this.lastExitCode = 0; return; }
+        for (const c of a.slice(1)) { if (c==='i') ci=true; if (c==='n') ln=true; if (c==='v') inv=true; }
+      } else if (!pat) pat = a; else files.push(a);
+    }
+    if (!pat) { this.writeLn('grep: missing pattern'); this.lastExitCode = 1; return; }
+    let re; try { re = new RegExp(pat, ci ? 'gi' : 'g'); } catch { re = new RegExp(pat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), ci ? 'gi' : 'g'); }
+    const proc = (content, fn) => {
+      let found = false;
+      content.split('\n').forEach((line, idx) => {
+        const m = re.test(line); re.lastIndex = 0;
+        if (m !== inv) {
+          found = true;
+          let pfx = '';
+          if (files.length > 1) pfx += fn + ':';
+          if (ln) pfx += (idx+1) + ':';
+          const hl = line.replace(new RegExp(pat, ci?'gi':'g'), m => this.colorize(m, '1;31'));
+          this.writeLn(pfx + hl);
+        }
+      });
+      return found;
+    };
+    let found = false;
+    if (this._pipeInput) found = proc(this._pipeInput, '(stdin)');
+    else if (!files.length) { this.writeLn('grep: no input'); this.lastExitCode = 1; return; }
+    else for (const f of files) {
+      const c = this.vfs.readFile(f, this.cwd);
+      if (c === null) { this.writeLn(`grep: ${f}: No such file or directory`); this.lastExitCode = 2; return; }
+      if (proc(c, f)) found = true;
+    }
+    this.lastExitCode = found ? 0 : 1;
+  }
+
+  cmd_sort(args) {
+    let rev = false, num = false, uniq = false; const files = [];
+    for (const a of args) {
+      if (a.startsWith('-')) { for (const c of a.slice(1)) { if (c==='r') rev=true; if (c==='n') num=true; if (c==='u') uniq=true; } }
+      else files.push(a);
+    }
+    let data = this._pipeInput || '';
+    if (!this._pipeInput && files.length) {
+      data = this.vfs.readFile(files[0], this.cwd);
+      if (data === null) { this.writeLn(`sort: ${files[0]}: No such file or directory`); this.lastExitCode = 1; return; }
+    }
+    let lines = data.split('\n').filter(l => l !== '');
+    if (num) lines.sort((a,b) => parseFloat(a)-parseFloat(b)); else lines.sort();
+    if (rev) lines.reverse();
+    if (uniq) lines = [...new Set(lines)];
+    this.write(lines.join('\n').replace(/\n/g, '\r\n') + '\r\n');
+    this.lastExitCode = 0;
+  }
+
+  cmd_wc(args) {
+    let fn = ''; let data = '';
+    if (this._pipeInput) data = this._pipeInput;
+    else if (args.length) { fn = args[args.length-1]; data = this.vfs.readFile(fn, this.cwd); if (data===null) { this.writeLn(`wc: ${fn}: No such file or directory`); this.lastExitCode = 1; return; } }
+    const l = data.split('\n').length - (data.endsWith('\n') ? 1 : 0);
+    const w = data.split(/\s+/).filter(Boolean).length;
+    this.writeLn(`  ${l}  ${w} ${data.length} ${fn}`);
+    this.lastExitCode = 0;
+  }
+
+  cmd_uniq(args) {
+    let data = this._pipeInput || '';
+    if (!this._pipeInput && args.length) data = this.vfs.readFile(args[0], this.cwd) || '';
+    const lines = data.split('\n');
+    this.write(lines.filter((l,i) => i===0 || l!==lines[i-1]).join('\n').replace(/\n/g, '\r\n'));
+    this.lastExitCode = 0;
+  }
+
+  cmd_rev(args) {
+    let data = this._pipeInput || '';
+    if (!this._pipeInput && args.length) data = this.vfs.readFile(args[0], this.cwd) || '';
+    this.write(data.split('\n').map(l => l.split('').reverse().join('')).join('\n').replace(/\n/g, '\r\n'));
+    this.lastExitCode = 0;
+  }
+
+  cmd_tree(args) {
+    const p = args[0] || '.';
+    const r = this.vfs.resolve(p, this.cwd);
+    const n = this.vfs._getNode(r);
+    if (!n || n.type !== 'dir') { this.writeLn(`tree: ${p}: not a directory`); this.lastExitCode = 1; return; }
+    this.writeLn(this.colorize(r === '/' ? '/' : r.split('/').pop(), '1;34'));
+    let dirs = 0, files = 0;
+    const walk = (nd, pfx) => {
+      const ents = Object.keys(nd.children).sort();
+      ents.forEach((name, i) => {
+        const last = i === ents.length - 1;
+        const ch = nd.children[name];
+        if (ch.type === 'dir') { dirs++; this.writeLn(pfx + (last?'└── ':'├── ') + this.colorize(name,'1;34')); walk(ch, pfx + (last?'    ':'│   ')); }
+        else { files++; this.writeLn(pfx + (last?'└── ':'├── ') + name); }
+      });
+    };
+    walk(n, '');
+    this.writeLn(`\n${dirs} directories, ${files} files`);
+    this.lastExitCode = 0;
+  }
+
+  cmd_man(args) {
+    if (!args.length) { this.writeLn('What manual page do you want?'); this.lastExitCode = 1; return; }
+    const pages = {
+      ls: 'LS(1)\n\nNAME\n    ls - list directory contents\n\nSYNOPSIS\n    ls [OPTION]... [FILE]...\n\nDESCRIPTION\n    -a  do not ignore entries starting with .\n    -l  use a long listing format\n    -R  list subdirectories recursively\n    -r  reverse order while sorting',
+      cd: 'CD(1)\n\nNAME\n    cd - change the working directory\n\nSYNOPSIS\n    cd [dir]\n\nDESCRIPTION\n    Change the current directory to dir.\n    ".." means parent, "~" means home.',
+      cat: 'CAT(1)\n\nNAME\n    cat - concatenate files and print\n\nSYNOPSIS\n    cat [FILE]...',
+      grep: 'GREP(1)\n\nNAME\n    grep - print lines matching a pattern\n\nSYNOPSIS\n    grep [OPTION]... PATTERN [FILE]...\n\n    -i  ignore case\n    -n  print line number\n    -v  invert match',
+      sort: 'SORT(1)\n\nNAME\n    sort - sort lines of text files\n\nSYNOPSIS\n    sort [OPTION]... [FILE]...\n\n    -r  reverse\n    -n  numeric sort\n    -u  unique',
+    };
+    if (pages[args[0]]) this.write(pages[args[0]].replace(/\n/g, '\r\n') + '\r\n');
+    else this.writeLn(`No manual entry for ${args[0]}`);
+    this.lastExitCode = 0;
+  }
+
+  cmd_help() {
+    const s = [
+      ['탐색', 'pwd, cd, ls, tree'],
+      ['파일 조작', 'touch, mkdir, cp, mv, rm'],
+      ['파일 내용', 'cat, head, tail, echo, tee'],
+      ['검색/정렬', 'grep, sort, wc, uniq, rev'],
+      ['환경변수', 'env, printenv, export, unset'],
+      ['시스템', 'whoami, hostname, uname, date, which, type, history'],
+      ['프로세스', 'sleep, jobs, bg, fg, kill'],
+      ['에디터', 'nano, vim, emacs'],
+      ['기타', 'man, help, clear, exit'],
+    ];
+    this.writeLn(this.colorize('사용 가능한 명령어:', '1;33'));
+    this.writeLn('');
+    for (const [t, c] of s) this.writeLn(`  ${this.colorize(t, '1;36')}:  ${c}`);
+    this.writeLn('');
+    this.writeLn('파이프(|), 리다이렉트(>, >>, <, 2>), 변수($VAR), Tab 자동완성, Ctrl+R 히스토리 검색 지원');
+    this.lastExitCode = 0;
+  }
+
+  cmd_history(args) {
+    let n = this.history.length;
+    if (args[0]) n = parseInt(args[0]) || n;
+    const start = Math.max(0, this.history.length - n);
+    for (let i = start; i < this.history.length; i++) this.writeLn(`  ${String(i+1).padStart(4)}  ${this.history[i]}`);
+    this.lastExitCode = 0;
+  }
+
+  cmd_env() { for (const [k,v] of Object.entries(this.env)) this.writeLn(`${k}=${v}`); this.lastExitCode = 0; }
+  cmd_printenv(args) { if (!args.length) return this.cmd_env(); const v = this.env[args[0]]; if (v!==undefined) { this.writeLn(v); this.lastExitCode=0; } else this.lastExitCode=1; }
+  cmd_export(args) { for (const a of args) { const eq = a.indexOf('='); if (eq>0) this.env[a.substring(0,eq)] = a.substring(eq+1); else if (this.localVars[a]) { this.env[a] = this.localVars[a]; delete this.localVars[a]; } } this.lastExitCode = 0; }
+  cmd_unset(args) { for (const a of args) { delete this.env[a]; delete this.localVars[a]; } this.lastExitCode = 0; }
+
+  cmd_which(args) {
+    const dirs = this.env.PATH.split(':');
+    for (const cmd of args) {
+      let found = false;
+      for (const d of dirs) if (this.vfs.isFile(d+'/'+cmd, '/')) { this.writeLn(d+'/'+cmd); found = true; break; }
+      if (!found) { this.writeLn(`${cmd} not found`); this.lastExitCode = 1; return; }
+    }
+    this.lastExitCode = 0;
+  }
+
+  cmd_type(args) {
+    const builtins = ['cd','echo','export','unset','history','jobs','bg','fg','type','help','exit','pwd'];
+    for (const cmd of args) {
+      if (builtins.includes(cmd)) this.writeLn(`${cmd} is a shell builtin`);
+      else {
+        let found = false;
+        for (const d of this.env.PATH.split(':')) if (this.vfs.isFile(d+'/'+cmd, '/')) { this.writeLn(`${cmd} is ${d}/${cmd}`); found = true; break; }
+        if (!found) this.writeLn(`${cmd}: not found`);
+      }
+    }
+    this.lastExitCode = 0;
+  }
+
+  cmd_sleep(args) {
+    const secs = parseInt(args[0]) || 1;
+    // Enters "running" state — Ctrl+C or Ctrl+Z will handle it
+    this.runningProcess = { type: 'sleep', secs, cmd: `sleep ${secs}`, startTime: Date.now() };
+    return 'async'; // signal to terminal handler
+  }
+
+  cmd_jobs() {
+    for (const j of this.jobs) this.writeLn(`[${j.id}]+  ${j.status}                 ${j.cmd}`);
+    this.lastExitCode = 0;
+  }
+  cmd_bg() {
+    if (!this.jobs.length) { this.writeLn('bg: no current job'); this.lastExitCode = 1; return; }
+    const j = this.jobs[this.jobs.length-1]; j.status = 'Running';
+    this.writeLn(`[${j.id}]+ ${j.cmd} &`);
+    this.lastExitCode = 0;
+  }
+  cmd_fg() {
+    if (!this.jobs.length) { this.writeLn('fg: no current job'); this.lastExitCode = 1; return; }
+    const j = this.jobs.pop();
+    this.writeLn(j.cmd);
+    this.writeLn(`[완료] ${j.cmd}`);
+    this.lastExitCode = 0;
+  }
+
+  cmd_kill(args) {
+    if (args[0] === '-l') {
+      this.writeLn(' 1) SIGHUP     2) SIGINT     3) SIGQUIT    4) SIGILL     5) SIGTRAP');
+      this.writeLn(' 6) SIGABRT    7) SIGBUS     8) SIGFPE     9) SIGKILL   10) SIGUSR1');
+      this.writeLn('11) SIGSEGV   12) SIGUSR2   13) SIGPIPE   14) SIGALRM   15) SIGTERM');
+      this.lastExitCode = 0; return;
+    }
+    this.writeLn('(시뮬레이션: 프로세스에 시그널 전송)');
+    this.lastExitCode = 0;
+  }
+
+  cmd_tee(args) {
+    const files = args.filter(a => !a.startsWith('-'));
+    const data = this._pipeInput || '';
+    this.write(data.replace(/\n/g, '\r\n'));
+    for (const f of files) this.vfs.writeFile(f, this.cwd, data);
+    this.lastExitCode = 0;
+  }
+
+  // Editor open — switches terminal to editor mode
+  cmd_openEditor(type, args) {
+    const fname = args[0] || '';
+    let content = '';
+    if (fname) {
+      const c = this.vfs.readFile(fname, this.cwd);
+      content = c !== null ? c : '';
+    }
+    this.editorMode = { type, fname, content, origContent: content, cursorRow: 0, vimBuf: '', vimMode: 'normal', saved: false };
+    this.lastExitCode = 0;
+  }
+
+  getCommandCompletions(prefix) {
+    return ['pwd','cd','ls','mkdir','touch','cp','mv','rm','echo','cat','head','tail','grep','sort','wc','man','help','history','env','printenv','export','unset','which','clear','jobs','sleep','kill','bg','fg','tee','nano','vim','vi','emacs','date','whoami','hostname','uname','true','false','exit','type','uniq','rev','tree']
+      .filter(c => c.startsWith(prefix));
+  }
+}
+
+// ============================================================
+// Editor Renderers
+// ============================================================
+function renderVim(term, editor, cols, rows) {
+  term.write('\x1b[2J\x1b[H'); // clear
+  const lines = editor.content.split('\n');
+  const displayRows = rows - 2; // last 2 rows for status
+  for (let i = 0; i < displayRows; i++) {
+    if (i < lines.length) {
+      term.write(lines[i].substring(0, cols));
+    } else {
+      term.write('\x1b[34m~\x1b[0m');
+    }
+    if (i < displayRows - 1) term.write('\r\n');
+  }
+  // Status line
+  term.write(`\r\n\x1b[7m ${editor.fname || '[No Name]'}${' '.repeat(Math.max(0, cols - (editor.fname||'[No Name]').length - 2))}\x1b[0m`);
+  // Command line
+  term.write(`\r\n${editor.vimBuf}`);
+}
+
+function renderNano(term, editor, cols, rows) {
+  term.write('\x1b[2J\x1b[H');
+  // Title bar
+  const title = `  GNU nano 7.2       ${editor.fname || 'New Buffer'}`;
+  term.write(`\x1b[30;47m${title}${' '.repeat(Math.max(0, cols - title.length))}\x1b[0m\r\n`);
+  const lines = editor.content.split('\n');
+  const displayRows = rows - 4;
+  for (let i = 0; i < displayRows; i++) {
+    if (i < lines.length) term.write(lines[i].substring(0, cols));
+    if (i < displayRows - 1) term.write('\r\n');
+  }
+  // Bottom 2 lines - shortcut bar
+  const shortcuts1 = ['^G Help', '^O Write Out', '^W Where Is', '^K Cut', '^T Execute', '^C Location'];
+  const shortcuts2 = ['^X Exit', '^R Read File', '^\\\ Replace', '^U Paste', '^J Justify', '^/ Go To Line'];
+  term.write('\r\n');
+  const pad = Math.floor(cols / 6);
+  const renderShortcuts = (list) => {
+    let out = '';
+    for (const s of list) {
+      const [key, ...rest] = s.split(' ');
+      const label = rest.join(' ');
+      out += `\x1b[30;47m${key}\x1b[0m ${label}`;
+      const used = key.length + 1 + label.length;
+      out += ' '.repeat(Math.max(0, pad - used));
+    }
+    return out;
+  };
+  term.write('\r\n' + renderShortcuts(shortcuts1));
+  term.write('\r\n' + renderShortcuts(shortcuts2));
+}
+
+function renderEmacs(term, editor, cols, rows) {
+  term.write('\x1b[2J\x1b[H');
+  // Menu bar
+  term.write(`\x1b[30;47m File  Edit  Options  Buffers  Tools  Help${' '.repeat(Math.max(0, cols - 43))}\x1b[0m\r\n`);
+  const lines = editor.content.split('\n');
+  const displayRows = rows - 3;
+  for (let i = 0; i < displayRows; i++) {
+    if (i < lines.length) term.write(lines[i].substring(0, cols));
+    if (i < displayRows - 1) term.write('\r\n');
+  }
+  // Mode line
+  const ml = `-:**-  ${editor.fname || '*scratch*'}    All L1    (Fundamental)`;
+  term.write(`\r\n\x1b[30;47m${ml}${' '.repeat(Math.max(0, cols - ml.length))}\x1b[0m`);
+  term.write(`\r\n`);
+}
+
+// ============================================================
+// Terminal UI
+// ============================================================
+const term = new Terminal({
+  theme: {
+    background: '#1a1b26', foreground: '#a9b1d6', cursor: '#c0caf5',
+    cursorAccent: '#1a1b26', selectionBackground: '#33467c',
+    black: '#1a1b26', red: '#f7768e', green: '#9ece6a', yellow: '#e0af68',
+    blue: '#7aa2f7', magenta: '#bb9af7', cyan: '#7dcfff', white: '#a9b1d6',
+    brightBlack: '#565f89', brightRed: '#f7768e', brightGreen: '#9ece6a',
+    brightYellow: '#e0af68', brightBlue: '#7aa2f7', brightMagenta: '#bb9af7',
+    brightCyan: '#7dcfff', brightWhite: '#c0caf5',
+  },
+  fontFamily: "'SF Mono', 'Cascadia Code', 'Fira Code', Menlo, monospace",
+  fontSize: 13, lineHeight: 1.35, cursorBlink: true, cursorStyle: 'block', scrollback: 5000,
+});
+
+const fitAddon = new FitAddon.FitAddon();
+term.loadAddon(fitAddon);
+const termContainer = document.getElementById('terminal-container');
+term.open(termContainer);
+fitAddon.fit();
+window.addEventListener('resize', () => fitAddon.fit());
+new ResizeObserver(() => fitAddon.fit()).observe(termContainer);
+
+const vfs = new VFS();
+const shell = new Shell(vfs, s => term.write(s));
+
+let currentLine = '';
+let cursorPos = 0;
+let historyIdx = -1;
+let savedLine = '';
+
+// Reverse search state
+let reverseSearch = false;
+let searchQuery = '';
+let searchResult = '';
+let searchResultIdx = -1;
+
+// Sleep timer
+let sleepTimer = null;
+
+function refreshLine() {
+  const prompt = shell.getPrompt();
+  term.write('\r\x1b[K' + prompt + currentLine);
+  const back = currentLine.length - cursorPos;
+  if (back > 0) term.write(`\x1b[${back}D`);
+}
+
+function writePrompt() { term.write(shell.getPrompt()); }
+
+function showReverseSearch() {
+  term.write('\r\x1b[K');
+  if (searchResult) {
+    term.write(`(reverse-i-search)\`${searchQuery}': ${searchResult}`);
+  } else {
+    term.write(`(reverse-i-search)\`${searchQuery}': `);
+  }
+}
+
+function doReverseSearch() {
+  searchResult = '';
+  searchResultIdx = -1;
+  for (let i = shell.history.length - 1; i >= 0; i--) {
+    if (shell.history[i].includes(searchQuery)) {
+      searchResult = shell.history[i];
+      searchResultIdx = i;
+      break;
+    }
+  }
+}
+
+// Welcome
+term.writeln('');
+term.writeln('  \x1b[1mCLI 101\x1b[0m \x1b[90m— 가상 셸 환경\x1b[0m');
+term.writeln('  \x1b[90m명령어를 입력해보세요. help 로 시작.\x1b[0m');
+term.writeln('');
+writePrompt();
+
+// Handle editor mode key input
+function handleEditorKey(key, ev) {
+  const ed = shell.editorMode;
+  if (!ed) return;
+
+  if (ed.type === 'vim') {
+    if (ed.vimMode === 'normal') {
+      if (key === 'i' || key === 'a' || key === 'o') {
+        ed.vimMode = 'insert';
+        renderVim(term, ed, term.cols, term.rows);
+        term.write('\x1b[' + term.rows + ';1H\x1b[K-- INSERT --');
+        return;
+      }
+      if (key === ':') {
+        ed.vimBuf = ':';
+        term.write('\x1b[' + term.rows + ';1H\x1b[K:');
+        ed.vimMode = 'command';
+        return;
+      }
+    } else if (ed.vimMode === 'insert') {
+      if (ev.keyCode === 27) { // ESC
+        ed.vimMode = 'normal';
+        renderVim(term, ed, term.cols, term.rows);
+        return;
+      }
+      // Just show that we're in insert mode (no actual editing)
+      return;
+    } else if (ed.vimMode === 'command') {
+      if (ev.keyCode === 27) { // ESC
+        ed.vimMode = 'normal';
+        ed.vimBuf = '';
+        renderVim(term, ed, term.cols, term.rows);
+        return;
+      }
+      if (ev.keyCode === 13) { // Enter
+        const cmd = ed.vimBuf;
+        if (cmd === ':q' || cmd === ':q!') {
+          shell.editorMode = null;
+          term.write('\x1b[2J\x1b[H');
+          writePrompt();
+          return;
+        }
+        if (cmd === ':wq' || cmd === ':x') {
+          if (ed.fname) {
+            vfs.writeFile(ed.fname, shell.cwd, ed.content);
+          }
+          shell.editorMode = null;
+          term.write('\x1b[2J\x1b[H');
+          writePrompt();
+          return;
+        }
+        if (cmd === ':w') {
+          if (ed.fname) {
+            vfs.writeFile(ed.fname, shell.cwd, ed.content);
+            ed.saved = true;
+          }
+          ed.vimMode = 'normal'; ed.vimBuf = '';
+          renderVim(term, ed, term.cols, term.rows);
+          term.write('\x1b[' + term.rows + ';1H\x1b[K"' + (ed.fname||'') + '" written');
+          return;
+        }
+        // Unknown command
+        ed.vimMode = 'normal'; ed.vimBuf = '';
+        renderVim(term, ed, term.cols, term.rows);
+        term.write('\x1b[' + term.rows + ';1H\x1b[KE492: Not an editor command');
+        return;
+      }
+      if (ev.keyCode === 8) { // Backspace
+        ed.vimBuf = ed.vimBuf.slice(0, -1);
+        if (ed.vimBuf === '') { ed.vimMode = 'normal'; renderVim(term, ed, term.cols, term.rows); return; }
+        term.write('\x1b[' + term.rows + ';1H\x1b[K' + ed.vimBuf);
+        return;
+      }
+      if (key.length === 1 && !ev.ctrlKey) {
+        ed.vimBuf += key;
+        term.write(key);
+        return;
+      }
+    }
+    return;
+  }
+
+  if (ed.type === 'nano') {
+    // Ctrl+X = exit
+    if (ev.ctrlKey && ev.keyCode === 88) {
+      shell.editorMode = null;
+      term.write('\x1b[2J\x1b[H');
+      writePrompt();
+      return;
+    }
+    // Ctrl+O = save
+    if (ev.ctrlKey && ev.keyCode === 79) {
+      if (ed.fname) vfs.writeFile(ed.fname, shell.cwd, ed.content);
+      renderNano(term, ed, term.cols, term.rows);
+      term.write('\x1b[' + (term.rows - 2) + ';1H\x1b[K[ Wrote ' + (ed.content.split('\n').length) + ' lines ]');
+      return;
+    }
+    return;
+  }
+
+  if (ed.type === 'emacs') {
+    // Ctrl+X then Ctrl+C
+    if (ev.ctrlKey && ev.keyCode === 88) {
+      ed.emacsCtrlX = true;
+      term.write('\x1b[' + term.rows + ';1H\x1b[KC-x-');
+      return;
+    }
+    if (ed.emacsCtrlX && ev.ctrlKey && (ev.keyCode === 67 || ev.keyCode === 83)) {
+      if (ev.keyCode === 83) { // Ctrl+S = save
+        if (ed.fname) vfs.writeFile(ed.fname, shell.cwd, ed.content);
+        ed.emacsCtrlX = false;
+        renderEmacs(term, ed, term.cols, term.rows);
+        term.write('Wrote ' + ed.fname);
+        return;
+      }
+      // Ctrl+C = quit
+      shell.editorMode = null;
+      term.write('\x1b[2J\x1b[H');
+      writePrompt();
+      return;
+    }
+    if (ed.emacsCtrlX) { ed.emacsCtrlX = false; return; }
+    return;
+  }
+}
+
+term.onKey(({ key, domEvent: ev }) => {
+  const code = ev.keyCode;
+
+  // === EDITOR MODE ===
+  if (shell.editorMode) {
+    handleEditorKey(key, ev);
+    return;
+  }
+
+  // === RUNNING PROCESS (sleep) ===
+  if (shell.runningProcess) {
+    // Ctrl+C — interrupt
+    if (ev.ctrlKey && code === 67) {
+      clearInterval(sleepTimer); sleepTimer = null;
+      term.write('^C\r\n');
+      shell.runningProcess = null;
+      shell.lastExitCode = 130;
+      writePrompt();
+      return;
+    }
+    // Ctrl+Z — stop/suspend
+    if (ev.ctrlKey && code === 90) {
+      clearInterval(sleepTimer); sleepTimer = null;
+      const proc = shell.runningProcess;
+      shell.runningProcess = null;
+      shell.jobs.push({ id: shell.jobs.length + 1, cmd: proc.cmd, status: 'Stopped' });
+      term.write(`^Z\r\n[${shell.jobs.length}]+  Stopped                 ${proc.cmd}\r\n`);
+      shell.lastExitCode = 148;
+      writePrompt();
+      return;
+    }
+    // Ignore other keys while process is running
+    return;
+  }
+
+  // === REVERSE SEARCH MODE ===
+  if (reverseSearch) {
+    if (code === 27) { // ESC — cancel
+      reverseSearch = false; searchQuery = '';
+      term.write('\r\x1b[K');
+      writePrompt(); term.write(currentLine);
+      cursorPos = currentLine.length;
+      return;
+    }
+    if (ev.ctrlKey && code === 82) { // Ctrl+R again — search further back
+      if (searchResultIdx > 0) {
+        for (let i = searchResultIdx - 1; i >= 0; i--) {
+          if (shell.history[i].includes(searchQuery)) {
+            searchResult = shell.history[i];
+            searchResultIdx = i;
+            break;
+          }
+        }
+      }
+      showReverseSearch();
+      return;
+    }
+    if (ev.ctrlKey && code === 71) { // Ctrl+G — cancel
+      reverseSearch = false; searchQuery = '';
+      term.write('\r\x1b[K');
+      writePrompt(); term.write(currentLine);
+      cursorPos = currentLine.length;
+      return;
+    }
+    if (code === 13) { // Enter — accept and run
+      reverseSearch = false;
+      if (searchResult) {
+        currentLine = searchResult;
+        cursorPos = currentLine.length;
+      }
+      searchQuery = '';
+      term.write('\r\x1b[K');
+      writePrompt(); term.write(currentLine);
+      // Execute
+      term.write('\r\n');
+      if (currentLine.trim()) shell.execute(currentLine);
+      currentLine = ''; cursorPos = 0; historyIdx = -1;
+      if (!shell.editorMode) {
+        if (shell.runningProcess) startSleepTimer();
+        else writePrompt();
+      } else {
+        const ed = shell.editorMode;
+        if (ed.type === 'vim') renderVim(term, ed, term.cols, term.rows);
+        else if (ed.type === 'nano') renderNano(term, ed, term.cols, term.rows);
+        else if (ed.type === 'emacs') renderEmacs(term, ed, term.cols, term.rows);
+      }
+      return;
+    }
+    if (code === 8) { // Backspace
+      searchQuery = searchQuery.slice(0, -1);
+      if (searchQuery) doReverseSearch();
+      else { searchResult = ''; searchResultIdx = -1; }
+      showReverseSearch();
+      return;
+    }
+    // Printable char
+    if (key.length === 1 && !ev.ctrlKey && !ev.metaKey) {
+      searchQuery += key;
+      doReverseSearch();
+      showReverseSearch();
+      return;
+    }
+    // Any other ctrl combo exits search and applies result
+    reverseSearch = false;
+    if (searchResult) { currentLine = searchResult; cursorPos = currentLine.length; }
+    searchQuery = '';
+    refreshLine();
+    return;
+  }
+
+  // === NORMAL SHELL MODE ===
+
+  // Ctrl+C
+  if (ev.ctrlKey && code === 67) {
+    term.write('^C\r\n');
+    currentLine = ''; cursorPos = 0; historyIdx = -1;
+    writePrompt(); return;
+  }
+  // Ctrl+D
+  if (ev.ctrlKey && code === 68) {
+    if (currentLine === '') { term.write('^D\r\n'); term.writeln('logout'); } return;
+  }
+  // Ctrl+Z with no running process — show message
+  if (ev.ctrlKey && code === 90) {
+    // If there's a typed command, simulate running + stopping it
+    if (currentLine.trim()) {
+      const cmdStr = currentLine.trim();
+      term.write('\r\n');
+      shell.history.push(cmdStr);
+      shell.jobs.push({ id: shell.jobs.length + 1, cmd: cmdStr, status: 'Stopped' });
+      term.write(`^Z\r\n[${shell.jobs.length}]+  Stopped                 ${cmdStr}\r\n`);
+      currentLine = ''; cursorPos = 0; historyIdx = -1;
+      shell.lastExitCode = 148;
+      writePrompt();
+    }
+    return;
+  }
+  // Ctrl+L
+  if (ev.ctrlKey && code === 76) {
+    term.write('\x1b[2J\x1b[H');
+    writePrompt(); term.write(currentLine);
+    const back = currentLine.length - cursorPos;
+    if (back > 0) term.write(`\x1b[${back}D`);
+    return;
+  }
+  // Ctrl+R — reverse search
+  if (ev.ctrlKey && code === 82) {
+    reverseSearch = true;
+    searchQuery = '';
+    searchResult = '';
+    searchResultIdx = -1;
+    showReverseSearch();
+    return;
+  }
+  // Ctrl+A
+  if (ev.ctrlKey && code === 65) { if (cursorPos > 0) { term.write(`\x1b[${cursorPos}D`); cursorPos = 0; } return; }
+  // Ctrl+E
+  if (ev.ctrlKey && code === 69) { if (cursorPos < currentLine.length) { term.write(`\x1b[${currentLine.length-cursorPos}C`); cursorPos = currentLine.length; } return; }
+  // Ctrl+U
+  if (ev.ctrlKey && code === 85) { currentLine = currentLine.slice(cursorPos); cursorPos = 0; refreshLine(); return; }
+  // Ctrl+K
+  if (ev.ctrlKey && code === 75) { currentLine = currentLine.slice(0, cursorPos); refreshLine(); return; }
+  // Ctrl+W
+  if (ev.ctrlKey && code === 87) {
+    const before = currentLine.slice(0, cursorPos).replace(/\s*\S+\s*$/, '');
+    currentLine = before + currentLine.slice(cursorPos);
+    cursorPos = before.length; refreshLine(); return;
+  }
+
+  // Tab
+  if (code === 9) { ev.preventDefault(); handleTab(); return; }
+
+  // Enter
+  if (code === 13) {
+    term.write('\r\n');
+    if (currentLine.trim()) {
+      let line = currentLine.trim();
+      if (line === '!!') { if (shell.history.length) { line = shell.history[shell.history.length-1]; term.writeln(line); } }
+      else if (/^!\d+$/.test(line)) { const n = parseInt(line.slice(1)); if (n>0 && n<=shell.history.length) { line = shell.history[n-1]; term.writeln(line); } }
+      shell.execute(line);
+    }
+    currentLine = ''; cursorPos = 0; historyIdx = -1;
+    // Check if we entered editor mode
+    if (shell.editorMode) {
+      const ed = shell.editorMode;
+      if (ed.type === 'vim') renderVim(term, ed, term.cols, term.rows);
+      else if (ed.type === 'nano') renderNano(term, ed, term.cols, term.rows);
+      else if (ed.type === 'emacs') renderEmacs(term, ed, term.cols, term.rows);
+      return;
+    }
+    // Check if we have a running process
+    if (shell.runningProcess) {
+      startSleepTimer();
+      return;
+    }
+    writePrompt(); return;
+  }
+
+  // Backspace
+  if (code === 8) {
+    if (cursorPos > 0) { currentLine = currentLine.slice(0,cursorPos-1) + currentLine.slice(cursorPos); cursorPos--; refreshLine(); }
+    return;
+  }
+  // Delete
+  if (code === 46) {
+    if (cursorPos < currentLine.length) { currentLine = currentLine.slice(0,cursorPos) + currentLine.slice(cursorPos+1); refreshLine(); }
+    return;
+  }
+
+  // Up
+  if (code === 38) {
+    if (shell.history.length) {
+      if (historyIdx === -1) { savedLine = currentLine; historyIdx = shell.history.length; }
+      if (historyIdx > 0) { historyIdx--; currentLine = shell.history[historyIdx]; cursorPos = currentLine.length; refreshLine(); }
+    }
+    return;
+  }
+  // Down
+  if (code === 40) {
+    if (historyIdx !== -1) {
+      historyIdx++;
+      if (historyIdx >= shell.history.length) { historyIdx = -1; currentLine = savedLine; }
+      else currentLine = shell.history[historyIdx];
+      cursorPos = currentLine.length; refreshLine();
+    }
+    return;
+  }
+  // Left
+  if (code === 37) {
+    if (ev.altKey) {
+      let p = cursorPos - 1;
+      while (p > 0 && currentLine[p] === ' ') p--;
+      while (p > 0 && currentLine[p-1] !== ' ') p--;
+      if (p >= 0) { cursorPos = p; refreshLine(); }
+    } else if (cursorPos > 0) { cursorPos--; term.write('\x1b[D'); }
+    return;
+  }
+  // Right
+  if (code === 39) {
+    if (ev.altKey) {
+      let p = cursorPos;
+      while (p < currentLine.length && currentLine[p] === ' ') p++;
+      while (p < currentLine.length && currentLine[p] !== ' ') p++;
+      cursorPos = p; refreshLine();
+    } else if (cursorPos < currentLine.length) { cursorPos++; term.write('\x1b[C'); }
+    return;
+  }
+  // Home
+  if (code === 36) { if (cursorPos > 0) { term.write(`\x1b[${cursorPos}D`); cursorPos = 0; } return; }
+  // End
+  if (code === 35) { if (cursorPos < currentLine.length) { term.write(`\x1b[${currentLine.length-cursorPos}C`); cursorPos = currentLine.length; } return; }
+
+  // Ignore other ctrl/meta
+  if (ev.ctrlKey || ev.metaKey) return;
+
+  // Printable
+  if (key.length === 1) {
+    currentLine = currentLine.slice(0, cursorPos) + key + currentLine.slice(cursorPos);
+    cursorPos++; refreshLine();
+  }
+});
+
+function startSleepTimer() {
+  const proc = shell.runningProcess;
+  if (!proc) return;
+  const dur = proc.secs * 1000;
+  const start = Date.now();
+  sleepTimer = setInterval(() => {
+    if (Date.now() - start >= dur) {
+      clearInterval(sleepTimer); sleepTimer = null;
+      shell.runningProcess = null;
+      shell.lastExitCode = 0;
+      writePrompt();
+    }
+  }, 200);
+}
+
+function handleTab() {
+  const parts = currentLine.slice(0, cursorPos).split(/\s+/);
+  const isFirst = parts.length <= 1;
+  const partial = parts[parts.length - 1] || '';
+
+  if (isFirst) {
+    const matches = shell.getCommandCompletions(partial);
+    if (matches.length === 1) {
+      const add = matches[0].slice(partial.length) + ' ';
+      currentLine = currentLine.slice(0, cursorPos) + add + currentLine.slice(cursorPos);
+      cursorPos += add.length; refreshLine();
+    } else if (matches.length > 1) {
+      term.write('\r\n' + matches.join('  ') + '\r\n');
+      writePrompt(); term.write(currentLine);
+      const back = currentLine.length - cursorPos;
+      if (back > 0) term.write(`\x1b[${back}D`);
+      let common = matches[0];
+      for (const m of matches) while (!m.startsWith(common)) common = common.slice(0,-1);
+      if (common.length > partial.length) {
+        const add = common.slice(partial.length);
+        currentLine = currentLine.slice(0,cursorPos) + add + currentLine.slice(cursorPos);
+        cursorPos += add.length; refreshLine();
+      }
+    }
+  } else {
+    const expanded = partial.replace(/^~/, shell.env.HOME);
+    const matches = vfs.getCompletions(expanded, shell.cwd);
+    if (matches.length === 1) {
+      let m = matches[0];
+      if (partial.startsWith('~')) m = '~' + m.slice(shell.env.HOME.length);
+      const add = m.slice(partial.length) + (m.endsWith('/') ? '' : ' ');
+      currentLine = currentLine.slice(0,cursorPos) + add + currentLine.slice(cursorPos);
+      cursorPos += add.length; refreshLine();
+    } else if (matches.length > 1) {
+      const display = matches.map(m => m.split('/').pop() || m.split('/').slice(-2)[0]+'/');
+      term.write('\r\n' + display.join('  ') + '\r\n');
+      writePrompt(); term.write(currentLine);
+      const back = currentLine.length - cursorPos;
+      if (back > 0) term.write(`\x1b[${back}D`);
+      let common = matches[0];
+      for (const m of matches) while (!m.startsWith(common)) common = common.slice(0,-1);
+      if (common.length > expanded.length) {
+        const add = common.slice(expanded.length);
+        currentLine = currentLine.slice(0,cursorPos) + add + currentLine.slice(cursorPos);
+        cursorPos += add.length; refreshLine();
+      }
+    }
+  }
+}
+
+// ============================================================
+// Lessons — follows the original article structure (32 sections)
+// ============================================================
+const lessons = [
+  { group: '커맨드라인이란?', items: [
+    { n: '01', title: '커널, 셸, 터미널 이해하기',
+      desc: `컴퓨터를 조작하는 방법에는 GUI(그래픽)와 CLI(커맨드라인)가 있습니다.<br><br>
+<b>커널(Kernel)</b> — 하드웨어를 직접 제어하는 운영체제의 핵심. 사용자가 직접 다루지 않습니다.<br>
+<b>셸(Shell)</b> — 사용자의 명령을 해석해서 커널에 전달하는 프로그램. bash, zsh 등이 있습니다.<br>
+<b>터미널(Terminal)</b> — 셸을 실행하는 창. 원래는 물리적 장치였지만 지금은 소프트웨어입니다.<br><br>
+<code>사용자 → 터미널 → 셸 → 커널 → 하드웨어</code><br><br>
+지금 이 화면의 아래쪽이 바로 <b>터미널</b>이고, 그 안에서 <b>셸</b>이 실행되고 있습니다.<br>아무 명령어나 입력해보세요.` },
+    { n: '02', title: 'REPL — 셸의 동작 방식',
+      desc: `셸은 <b>REPL</b>(Read-Eval-Print Loop)으로 동작합니다:<br><br>
+1. <b>Read</b> — 사용자가 명령어를 입력합니다<br>
+2. <b>Eval</b> — 셸이 명령어를 해석하고 실행합니다<br>
+3. <b>Print</b> — 실행 결과를 화면에 출력합니다<br>
+4. <b>Loop</b> — 다시 1로 돌아가 입력을 기다립니다<br><br>
+<b>프롬프트</b>는 셸이 "입력을 기다리고 있다"는 표시입니다:<br>
+<code>user@cli-101:~$</code><br><br>
+• <code>user</code> — 사용자 이름<br>
+• <code>cli-101</code> — 호스트(컴퓨터) 이름<br>
+• <code>~</code> — 현재 위치 (홈 디렉터리)<br>
+• <code>$</code> — 일반 사용자 표시 (root는 <code>#</code>)<br><br>
+<span class="try-cmd" onclick="typeCommand('whoami')">whoami</span>
+<span class="try-cmd" onclick="typeCommand('hostname')">hostname</span>` },
+  ]},
+  { group: '디렉터리와 경로', items: [
+    { n: '03', title: 'pwd — 현재 위치 확인',
+      desc: `커맨드라인에서는 항상 어떤 디렉터리 안에서 작업합니다.<br>
+현재 <b>어디</b>에 있는지 아는 것이 가장 기본입니다.<br><br>
+<code>pwd</code> = <b>P</b>rint <b>W</b>orking <b>D</b>irectory<br><br>
+<span class="try-cmd" onclick="typeCommand('pwd')">pwd</span>` },
+    { n: '04', title: 'cd — 디렉터리 이동',
+      desc: `<code>cd</code> = <b>C</b>hange <b>D</b>irectory<br><br>
+<span class="try-cmd" onclick="typeCommand('cd /')">cd / (루트로)</span>
+<span class="try-cmd" onclick="typeCommand('pwd')">pwd</span>
+<span class="try-cmd" onclick="typeCommand('cd /home/user')">cd /home/user</span>
+<span class="try-cmd" onclick="typeCommand('cd documents')">cd documents</span>
+<span class="try-cmd" onclick="typeCommand('cd ..')">cd .. (위로)</span>` },
+    { n: '05', title: '경로 표현법',
+      desc: `<b>절대경로</b>: <code>/</code>부터 시작하는 전체 경로<br>
+예: <code>/home/user/documents</code><br><br>
+<b>상대경로</b>: 현재 위치 기준<br>
+예: <code>documents/readme.txt</code><br><br>
+특수 경로:<br>
+• <code>/</code> — 루트 디렉터리 (최상위)<br>
+• <code>.</code> — 현재 디렉터리<br>
+• <code>..</code> — 상위 디렉터리<br>
+• <code>~</code> — 홈 디렉터리 (/home/user)<br>
+• <code>/tmp</code> — 임시 디렉터리 (재부팅 시 삭제)<br><br>
+<span class="try-cmd" onclick="typeCommand('cd /')">cd / (루트)</span>
+<span class="try-cmd" onclick="typeCommand('cd ~')">cd ~ (홈)</span>
+<span class="try-cmd" onclick="typeCommand('cd /tmp')">cd /tmp</span>
+<span class="try-cmd" onclick="typeCommand('cd ~')">cd ~ (돌아가기)</span>` },
+  ]},
+  { group: '파일 시스템 탐색', items: [
+    { n: '06', title: 'ls — 디렉터리 내용 보기',
+      desc: `<code>ls</code>는 현재 디렉터리(또는 지정한 경로)의 내용을 보여줍니다.<br><br>
+<code>-a</code> 숨김 파일 포함 (all)<br>
+<code>-l</code> 상세 정보 (long)<br>
+<code>-R</code> 하위까지 재귀 표시<br>
+<code>-t</code> 시간순 정렬<br>
+<code>-S</code> 크기순 정렬<br>
+<code>-r</code> 역순 정렬<br><br>
+<span class="try-cmd" onclick="typeCommand('ls')">ls</span>
+<span class="try-cmd" onclick="typeCommand('ls -l')">ls -l</span>
+<span class="try-cmd" onclick="typeCommand('ls -la')">ls -la</span>
+<span class="try-cmd" onclick="typeCommand('ls /etc')">ls /etc</span>
+<span class="try-cmd" onclick="typeCommand('ls -R projects')">ls -R projects</span>` },
+    { n: '07', title: '파일과 디렉터리 조작',
+      desc: `<code>mkdir</code> — 디렉터리 생성 (<code>-p</code>: 중간 경로 자동 생성)<br>
+<code>touch</code> — 빈 파일 생성<br>
+<code>cp</code> — 복사<br>
+<code>mv</code> — 이동 또는 이름 변경<br>
+<code>rm</code> — 삭제 (<code>-r</code>: 재귀, <code>-f</code>: 강제)<br><br>
+<span class="try-cmd" onclick="typeCommand('mkdir -p test/sub')">mkdir -p test/sub</span>
+<span class="try-cmd" onclick="typeCommand('touch test/a test/b test/c')">touch test/a test/b test/c</span>
+<span class="try-cmd" onclick="typeCommand('ls test')">ls test</span>
+<span class="try-cmd" onclick="typeCommand('cp hello.txt test/')">cp hello.txt test/</span>
+<span class="try-cmd" onclick="typeCommand('mv test/a test/airport')">mv test/a test/airport</span>
+<span class="try-cmd" onclick="typeCommand('rm test/b test/c')">rm test/b test/c</span>
+<span class="try-cmd" onclick="typeCommand('rm -rf test')">rm -rf test</span>` },
+    { n: '08', title: '파일 내용 출력',
+      desc: `<code>echo</code> — 문자열을 화면에 출력<br>
+<code>cat</code> — 파일 전체 내용 출력<br>
+<code>head</code> — 파일 앞부분 (<code>-n N</code>: N줄)<br>
+<code>tail</code> — 파일 뒷부분 (<code>-n N</code>: N줄, <code>-f</code>: 실시간)<br><br>
+<span class="try-cmd" onclick="typeCommand('echo Hello, World!')">echo Hello, World!</span>
+<span class="try-cmd" onclick="typeCommand('cat fruits.txt')">cat fruits.txt</span>
+<span class="try-cmd" onclick="typeCommand('head -n 3 fruits.txt')">head -n 3 fruits.txt</span>
+<span class="try-cmd" onclick="typeCommand('tail -n 2 fruits.txt')">tail -n 2 fruits.txt</span>
+<span class="try-cmd" onclick="typeCommand('cat .bashrc')">cat .bashrc</span>` },
+  ]},
+  { group: '명령어 사용법 이해', items: [
+    { n: '09', title: '도움말 보기 — help와 man',
+      desc: `모르는 명령어를 만났을 때 사용법을 알아내는 방법:<br><br>
+<code>명령어 -h</code> 또는 <code>명령어 --help</code> — 간단한 도움말<br>
+<code>man 명령어</code> — 매뉴얼 페이지 (상세)<br><br>
+<code>man</code>은 실제 환경에서 <code>q</code>를 눌러 나갑니다.<br><br>
+<span class="try-cmd" onclick="typeCommand('ls --help')">ls --help</span>
+<span class="try-cmd" onclick="typeCommand('grep --help')">grep --help</span>
+<span class="try-cmd" onclick="typeCommand('man ls')">man ls</span>
+<span class="try-cmd" onclick="typeCommand('man grep')">man grep</span>` },
+    { n: '10', title: '옵션 표기법의 규칙',
+      desc: `명령어 뒤에 붙는 옵션에는 규칙이 있습니다:<br><br>
+<b>짧은 옵션</b> (한 글자): <code>-a</code>, <code>-l</code>, <code>-h</code><br>
+→ 결합 가능: <code>-la</code> = <code>-l</code> + <code>-a</code><br><br>
+<b>긴 옵션</b> (단어): <code>--help</code>, <code>--version</code><br>
+→ 결합 불가<br><br>
+<b>인자를 받는 옵션</b>: <code>-n 5</code>, <code>--count 10</code><br><br>
+<span class="try-cmd" onclick="typeCommand('ls -l')">ls -l</span>
+<span class="try-cmd" onclick="typeCommand('ls -la')">ls -la (결합)</span>
+<span class="try-cmd" onclick="typeCommand('ls -lSr')">ls -lSr (3개 결합)</span>
+<span class="try-cmd" onclick="typeCommand('head -n 2 fruits.txt')">head -n 2 (인자 옵션)</span>` },
+  ]},
+  { group: '프로세스와 시그널', items: [
+    { n: '11', title: '프로세스 강제 종료 — ^c, ^d',
+      desc: `프로그램이 끝나지 않을 때 <b>시그널</b>을 보내 제어합니다:<br><br>
+<code>Ctrl+C</code> → <b>SIGINT</b> (인터럽트) — 프로세스 중단<br>
+<code>Ctrl+D</code> → <b>EOF</b> (입력 종료) — 셸 종료에도 사용<br>
+<code>Ctrl+\\</code> → <b>SIGQUIT</b> — Ctrl+C로도 안 될 때<br><br>
+<span class="try-cmd" onclick="typeCommand('sleep 100')">sleep 100</span> 실행 후 <kbd>Ctrl+C</kbd>를 눌러보세요!<br><br>
+<code>sleep</code>은 지정된 초만큼 대기하는 명령어입니다.<br>
+실행 중에는 프롬프트가 나오지 않고 기다립니다.` },
+    { n: '12', title: '포그라운드와 백그라운드',
+      desc: `<code>Ctrl+Z</code> → <b>SIGSTOP</b> — 프로세스를 일시 정지시킵니다<br><br>
+정지된 프로세스 관리:<br>
+<code>jobs</code> — 현재 셸의 작업 목록<br>
+<code>bg</code> — 정지된 작업을 백그라운드에서 실행<br>
+<code>fg</code> — 백그라운드/정지 작업을 포그라운드로<br><br>
+<span class="try-cmd" onclick="typeCommand('sleep 99999')">sleep 99999</span> 실행 후 <kbd>Ctrl+Z</kbd>를 눌러보세요!<br>
+<span class="try-cmd" onclick="typeCommand('jobs')">jobs</span>
+<span class="try-cmd" onclick="typeCommand('bg')">bg</span>
+<span class="try-cmd" onclick="typeCommand('fg')">fg</span>` },
+    { n: '13', title: 'kill과 시그널',
+      desc: `<code>kill</code>은 프로세스에 시그널을 보내는 명령어입니다.<br>이름은 kill이지만, 다양한 시그널을 보낼 수 있습니다.<br><br>
+<code>kill PID</code> — SIGTERM (정상 종료 요청)<br>
+<code>kill -9 PID</code> — SIGKILL (강제 종료, 최후의 수단)<br>
+<code>kill -l</code> — 모든 시그널 목록<br><br>
+<span class="try-cmd" onclick="typeCommand('kill -l')">kill -l (시그널 목록)</span>` },
+  ]},
+  { group: '셸 작업 효율화', items: [
+    { n: '14', title: '텍스트 입력 조작 단축키',
+      desc: `긴 명령어를 효율적으로 편집하는 단축키들:<br><br>
+<b>커서 이동:</b><br>
+<code>Ctrl+A</code> — 줄 맨 앞<br>
+<code>Ctrl+E</code> — 줄 맨 뒤<br>
+<code>Alt+←/→</code> — 단어 단위 이동<br><br>
+<b>삭제:</b><br>
+<code>Ctrl+U</code> — 커서 앞 전체 삭제<br>
+<code>Ctrl+K</code> — 커서 뒤 전체 삭제<br>
+<code>Ctrl+W</code> — 단어 하나 삭제<br><br>
+<b>기타:</b><br>
+<code>Ctrl+L</code> — 화면 지우기 (clear와 동일)<br><br>
+긴 명령어를 입력한 후 직접 시도해보세요!<br>이 단축키들은 이 시뮬레이터에서 모두 작동합니다.` },
+    { n: '15', title: '히스토리 — 이전 명령어 재사용',
+      desc: `셸은 입력한 모든 명령어를 기억합니다.<br><br>
+<code>history</code> — 전체 히스토리 보기<br>
+<code>history N</code> — 최근 N개만<br>
+<code>!번호</code> — 해당 번호 명령어 재실행<br>
+<code>!!</code> — 바로 직전 명령어 재실행<br>
+<code>↑</code> / <code>↓</code> — 히스토리 탐색<br><br>
+<b>Ctrl+R</b> — <b>역방향 검색</b>: 키워드로 이전 명령어를 검색합니다.<br>
+Ctrl+R을 누르고 검색어를 입력하면 매칭되는 명령어가 나타납니다.<br>
+한 번 더 Ctrl+R을 누르면 더 이전 결과를 찾습니다.<br><br>
+<span class="try-cmd" onclick="typeCommand('history')">history</span>
+<span class="try-cmd" onclick="typeCommand('history 5')">history 5</span><br><br>
+<kbd>Ctrl+R</kbd>을 직접 눌러보세요!` },
+    { n: '16', title: '탭 자동 완성',
+      desc: `<code>Tab</code> 키는 커맨드라인에서 가장 많이 쓰는 키입니다.<br><br>
+• 명령어 이름을 자동 완성합니다<br>
+• 파일/디렉터리 경로를 자동 완성합니다<br>
+• 후보가 여러 개이면 목록을 보여줍니다<br><br>
+직접 해보세요:<br>
+1. <code>ca</code> 입력 후 <kbd>Tab</kbd> → <code>cat</code> 완성<br>
+2. <code>cat fr</code> 입력 후 <kbd>Tab</kbd> → <code>cat fruits.txt</code><br>
+3. <code>ls doc</code> 입력 후 <kbd>Tab</kbd> → <code>ls documents/</code><br>
+4. <code>ls</code> 입력 후 <kbd>Tab</kbd><kbd>Tab</kbd> → 전체 목록` },
+  ]},
+  { group: '변수와 환경변수', items: [
+    { n: '17', title: '환경변수란',
+      desc: `환경변수는 셸과 프로그램들이 공유하는 설정값입니다.<br><br>
+<code>env</code> — 모든 환경변수 보기<br>
+<code>printenv 변수명</code> — 특정 환경변수 출력<br>
+<code>echo $변수명</code> — 변수값 출력<br><br>
+주요 환경변수:<br>
+• <code>$HOME</code> — 홈 디렉터리<br>
+• <code>$USER</code> — 사용자 이름<br>
+• <code>$SHELL</code> — 현재 셸<br>
+• <code>$PATH</code> — 명령어 검색 경로<br>
+• <code>$LANG</code> — 언어 설정<br><br>
+<span class="try-cmd" onclick="typeCommand('echo $HOME')">echo $HOME</span>
+<span class="try-cmd" onclick="typeCommand('printenv PATH')">printenv PATH</span>
+<span class="try-cmd" onclick="typeCommand('env')">env (전체)</span>` },
+    { n: '18', title: '변수 선언과 export',
+      desc: `셸에서 변수를 만들고 사용하는 방법:<br><br>
+<code>변수=값</code> — 셸 변수 (자식 프로세스에 전달 안 됨)<br>
+<code>export 변수=값</code> — 환경변수 (자식 프로세스에도 전달)<br>
+<code>unset 변수</code> — 변수 삭제<br><br>
+<b>주의:</b> <code>=</code> 양쪽에 공백이 있으면 안 됩니다!<br>
+✅ <code>name=nacyot</code> &nbsp; ❌ <code>name = nacyot</code><br><br>
+<span class="try-cmd" onclick="typeCommand('myname=nacyot')">myname=nacyot</span>
+<span class="try-cmd" onclick="typeCommand('echo $myname')">echo $myname</span>
+<span class="try-cmd" onclick="typeCommand('export MYNAME=nacyot')">export MYNAME=nacyot</span>
+<span class="try-cmd" onclick="typeCommand('env | grep MYNAME')">env | grep MYNAME</span>
+<span class="try-cmd" onclick="typeCommand('unset MYNAME')">unset MYNAME</span>` },
+  ]},
+  { group: '문자열과 치환', items: [
+    { n: '19', title: '따옴표의 차이',
+      desc: `셸에서 따옴표는 중요한 의미를 가집니다:<br><br>
+<b>쌍따옴표 <code>"..."</code></b> — 변수가 치환됩니다<br>
+<b>홑따옴표 <code>'...'</code></b> — 문자 그대로 출력됩니다<br><br>
+<span class="try-cmd" onclick="typeCommand('echo \\"Hello $USER\\"')">echo "Hello $USER" (치환됨)</span>
+<span class="try-cmd" onclick="typeCommand('echo \\x27Hello $USER\\x27')">echo 'Hello $USER' (그대로)</span>` },
+    { n: '20', title: '셸 치환 기법',
+      desc: `셸은 명령어를 실행하기 전에 다양한 <b>치환</b>을 수행합니다:<br><br>
+<code>$((수식))</code> — 산술 계산<br>
+<code>$(명령어)</code> — 명령어 결과를 문자열로<br>
+<code>\${변수}</code> — 변수의 명시적 경계<br>
+<code>\${변수:-기본값}</code> — 변수가 없을 때 기본값<br><br>
+<span class="try-cmd" onclick="typeCommand('echo $((2**10))')">echo $((2**10))</span>
+<span class="try-cmd" onclick="typeCommand('echo $(pwd)')">echo $(pwd)</span>
+<span class="try-cmd" onclick="typeCommand('echo \${HOME}')">echo \${HOME}</span>
+<span class="try-cmd" onclick="typeCommand('echo \${NOVAR:-기본값}')">echo \${NOVAR:-기본값}</span>` },
+  ]},
+  { group: '입출력 리다이렉트', items: [
+    { n: '21', title: '표준 입출력과 리다이렉트',
+      desc: `모든 프로세스는 3개의 스트림을 가집니다:<br><br>
+• <b>STDIN</b> (0) — 표준 입력 (키보드)<br>
+• <b>STDOUT</b> (1) — 표준 출력 (화면)<br>
+• <b>STDERR</b> (2) — 표준 에러 (화면)<br><br>
+리다이렉트로 이 흐름을 바꿀 수 있습니다:<br>
+<code>></code> — STDOUT을 파일로 (덮어쓰기)<br>
+<code>>></code> — STDOUT을 파일로 (추가)<br><br>
+<span class="try-cmd" onclick="typeCommand('echo Hello > output.txt')">echo Hello > output.txt</span>
+<span class="try-cmd" onclick="typeCommand('echo World >> output.txt')">echo World >> output.txt</span>
+<span class="try-cmd" onclick="typeCommand('cat output.txt')">cat output.txt</span>` },
+    { n: '22', title: '표준 에러와 /dev/null',
+      desc: `<code>2></code> — STDERR를 파일로<br>
+<code>2>&1</code> — STDERR를 STDOUT으로 합치기<br>
+<code>< 파일</code> — 파일을 STDIN으로<br>
+<code>/dev/null</code> — 출력을 버리는 블랙홀<br><br>
+<span class="try-cmd" onclick="typeCommand('cat < hello.txt')">cat < hello.txt</span>
+<span class="try-cmd" onclick="typeCommand('cat nonexist 2> error.txt')">cat nonexist 2> error.txt</span>
+<span class="try-cmd" onclick="typeCommand('cat error.txt')">cat error.txt</span>
+<span class="try-cmd" onclick="typeCommand('cat nonexist 2> /dev/null')">cat nonexist 2> /dev/null</span>` },
+    { n: '23', title: 'tee — 출력을 나누기',
+      desc: `<code>tee</code>는 파이프 중간에서 출력을 <b>화면</b>과 <b>파일</b> 두 곳으로 보냅니다.<br><br>
+수도관의 T자 연결부처럼 흐름을 분기합니다.<br><br>
+<span class="try-cmd" onclick="typeCommand('echo Hi | tee saved.txt')">echo Hi | tee saved.txt</span>
+<span class="try-cmd" onclick="typeCommand('cat saved.txt')">cat saved.txt</span>
+<span class="try-cmd" onclick="typeCommand('cat fruits.txt | tee copy.txt')">cat fruits.txt | tee copy.txt</span>` },
+  ]},
+  { group: '에디터 탈출', items: [
+    { n: '24', title: 'vim에서 탈출하기',
+      desc: `<code>vim</code>은 강력한 터미널 에디터이지만, 처음 접하면 빠져나오기 어렵습니다.<br>
+"how to exit vim"은 StackOverflow 역사상 가장 많이 본 질문 중 하나입니다.<br><br>
+<b>탈출법:</b><br>
+1. <kbd>ESC</kbd> — 먼저 명령 모드로 전환<br>
+2. <code>:q</code> + Enter — 종료<br>
+3. <code>:q!</code> + Enter — 저장 안 하고 종료<br>
+4. <code>:wq</code> + Enter — 저장하고 종료<br><br>
+<span class="try-cmd" onclick="typeCommand('vim hello.txt')">vim hello.txt</span>
+<span class="try-cmd" onclick="typeCommand('vim')">vim (빈 파일)</span><br><br>
+실제 vim 화면이 열립니다. <kbd>ESC</kbd> → <code>:q</code> → Enter로 나가세요!` },
+    { n: '25', title: 'nano와 emacs',
+      desc: `<code>nano</code> — 초보자 친화적 에디터. 하단에 단축키가 보입니다.<br>
+종료: <code>Ctrl+X</code> &nbsp; 저장: <code>Ctrl+O</code><br><br>
+<code>emacs</code> — 또 다른 강력한 에디터<br>
+종료: <code>Ctrl+x</code> 후 <code>Ctrl+c</code> &nbsp; 저장: <code>Ctrl+x</code> 후 <code>Ctrl+s</code><br><br>
+<span class="try-cmd" onclick="typeCommand('nano hello.txt')">nano hello.txt</span>
+<span class="try-cmd" onclick="typeCommand('nano fruits.txt')">nano fruits.txt</span>
+<span class="try-cmd" onclick="typeCommand('emacs hello.txt')">emacs hello.txt</span>` },
+  ]},
+  { group: '고급 기능', items: [
+    { n: '26', title: '멀티라인 명령어',
+      desc: `긴 명령어를 여러 줄에 걸쳐 작성할 수 있습니다.<br>
+줄 끝에 <code>\\</code>를 붙이면 다음 줄로 이어집니다.<br><br>
+<code>echo hello \\</code><br>
+<code>&nbsp;&nbsp;world</code><br><br>
+또한 <code>Ctrl+x Ctrl+e</code>로 에디터를 열어 복잡한 명령어를 편집할 수 있습니다.` },
+    { n: '27', title: '숨김 파일 (dotfiles)',
+      desc: `<code>.</code>으로 시작하는 파일/디렉터리는 <b>숨김</b> 처리됩니다.<br>
+주로 프로그램 설정 파일로 사용되며, <b>dotfiles</b>라고 부릅니다.<br><br>
+<code>ls</code>에 보이지 않지만, <code>ls -a</code>로 볼 수 있습니다.<br><br>
+예: <code>.bashrc</code>, <code>.vimrc</code>, <code>.profile</code>, <code>.gitconfig</code><br><br>
+<span class="try-cmd" onclick="typeCommand('ls')">ls (안 보임)</span>
+<span class="try-cmd" onclick="typeCommand('ls -a')">ls -a (보임)</span>
+<span class="try-cmd" onclick="typeCommand('cat .bashrc')">cat .bashrc</span>
+<span class="try-cmd" onclick="typeCommand('cat .vimrc')">cat .vimrc</span>` },
+    { n: '28', title: '$PATH — 명령어는 어디서 오는가',
+      desc: `<code>cat</code>을 입력하면 셸은 어떻게 <code>cat</code> 프로그램을 찾을까요?<br><br>
+<code>$PATH</code> 환경변수에 나열된 디렉터리들을 순서대로 뒤집니다.<br>
+<code>:</code>로 구분된 경로 목록입니다.<br><br>
+<code>which 명령어</code> — 실제 프로그램 위치<br>
+<code>type 명령어</code> — 종류 확인 (내장/외부)<br><br>
+현재 디렉터리의 프로그램은 <code>./프로그램</code>으로 실행합니다.<br><br>
+<span class="try-cmd" onclick="typeCommand('printenv PATH')">printenv PATH</span>
+<span class="try-cmd" onclick="typeCommand('which cat')">which cat</span>
+<span class="try-cmd" onclick="typeCommand('which ls')">which ls</span>
+<span class="try-cmd" onclick="typeCommand('type cd')">type cd (내장 명령어)</span>` },
+    { n: '29', title: '$? — 종료 상태 코드',
+      desc: `모든 명령어는 끝날 때 <b>종료 코드</b>를 남깁니다.<br><br>
+<code>0</code> = <b>성공</b><br>
+<code>0이 아닌 값</code> = <b>실패</b> (에러)<br><br>
+<code>$?</code>로 바로 직전 명령어의 종료 코드를 확인합니다.<br>
+이 값은 셸 스크립트에서 조건 분기에 사용됩니다.<br><br>
+<span class="try-cmd" onclick="typeCommand('cat hello.txt')">cat hello.txt (성공)</span>
+<span class="try-cmd" onclick="typeCommand('echo $?')">echo $? → 0</span>
+<span class="try-cmd" onclick="typeCommand('cat nonexist')">cat nonexist (실패)</span>
+<span class="try-cmd" onclick="typeCommand('echo $?')">echo $? → 1</span>` },
+  ]},
+  { group: '파이프', items: [
+    { n: '30', title: '| 파이프 — 명령어 연결',
+      desc: `파이프 <code>|</code>는 한 프로세스의 STDOUT을 다음 프로세스의 STDIN으로 연결합니다.<br><br>
+여러 간단한 명령어를 조합해서 복잡한 작업을 수행하는 것이 유닉스 철학입니다.<br><br>
+<span class="try-cmd" onclick="typeCommand('cat fruits.txt | sort')">cat fruits.txt | sort</span>
+<span class="try-cmd" onclick="typeCommand('cat fruits.txt | sort -r')">cat fruits.txt | sort -r</span>
+<span class="try-cmd" onclick="typeCommand('env | grep HOME')">env | grep HOME</span>
+<span class="try-cmd" onclick="typeCommand('ls | grep txt')">ls | grep txt</span>
+<span class="try-cmd" onclick="typeCommand('cat fruits.txt | sort | head -n 3')">sort | head (3단 파이프)</span>
+<span class="try-cmd" onclick="typeCommand('env | grep TERM | sort')">env | grep | sort</span>` },
+  ]},
+  { group: '패키지 매니저', items: [
+    { n: '31', title: '패키지 매니저로 프로그램 설치',
+      desc: `커맨드라인 도구를 설치하려면 <b>패키지 매니저</b>를 사용합니다.<br><br>
+<b>macOS</b>: <code>brew install 패키지</code> (Homebrew)<br>
+<b>Ubuntu/Debian</b>: <code>apt install 패키지</code><br>
+<b>Red Hat/CentOS</b>: <code>yum install 패키지</code><br><br>
+예: <code>brew install wget</code>, <code>apt install tree</code><br><br>
+이 시뮬레이터에서는 패키지 설치를 지원하지 않지만,<br>
+실제 환경에서는 필요한 도구를 이렇게 설치합니다.<br><br>
+<code>which</code>로 설치된 프로그램의 위치를 확인할 수 있습니다:<br>
+<span class="try-cmd" onclick="typeCommand('which cat')">which cat</span>` },
+  ]},
+];
+
+// Render TOC
+const toc = document.getElementById('toc');
+for (const group of lessons) {
+  const g = document.createElement('div');
+  g.className = 'toc-group';
+  g.innerHTML = `<div class="toc-group-title">${group.group}</div>`;
+  for (const item of group.items) {
+    const el = document.createElement('div');
+    el.className = 'toc-item';
+    el.innerHTML = `<span class="toc-num">${item.n}</span><span>${item.title}</span>`;
+    el.onclick = () => selectLesson(item, el);
+    g.appendChild(el);
+  }
+  toc.appendChild(g);
+}
+
+function selectLesson(item, el) {
+  document.querySelectorAll('.toc-item').forEach(e => e.classList.remove('active'));
+  el.classList.add('active');
+  const contentEl = document.getElementById('content');
+  contentEl.querySelector('.welcome-content')?.classList.remove('welcome-content');
+  document.getElementById('lesson-step').textContent = `${item.n}단계`;
+  document.getElementById('lesson-title').textContent = item.title;
+  document.getElementById('lesson-title').style.fontSize = '';
+  document.getElementById('lesson-desc').innerHTML = item.desc;
+  contentEl.scrollTop = 0;
+}
+
+function typeCommand(cmd) {
+  cmd = cmd.replace(/\\x27/g, "'").replace(/\\x22/g, '"');
+  currentLine = cmd;
+  cursorPos = cmd.length;
+  refreshLine();
+  term.focus();
+}
+
+term.focus();
+</script>
+</body>
+</html>

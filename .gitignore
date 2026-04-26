@@ -1,0 +1,7 @@
+.agents/
+.claude/
+.notes/
+.impeccable.md
+skills-lock.json
+.DS_Store
+node_modules/
